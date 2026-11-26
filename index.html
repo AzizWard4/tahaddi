@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10152e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="تحدي التوفير">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>تحدي التوفير</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: مرح، تنافسي، كلعبة بين صديقين
+IDEA: لوحة نتائج مباراة مقسومة نصفين، لكل لاعب لونه
+PICTURE: الشاشة المقسومة نفسها + شريط شدّ الحبل يبيّن من يوفّر أكثر
+COLOUR and TYPE: وردي فاتح (رأس أرنب بأذنين) مقابل أزرق غامق، أرضية وردية فاتحة/كحلية ليلاً؛ Lalezar للأرقام والعناوين، Tajawal للنص
+LAYOUT: رأس + شريط النتيجة + نصفان متجاوران + نموذج الإضافة + سجل الأشهر */
+:root{color-scheme:dark;
+--bg:rgba(16,21,46,.5);--card:rgba(26,33,70,.68);--ink:light-dark(#1c2453,#f6f1f7);--mute:light-dark(#79708a,#a9abc9);--line:light-dark(#f8dce9,#2a3368);
+--pink:#ffd3e4;--pinkD:#ff9cc4;--pinkT:#d63d82;--navy:#1c2a5c;--navyL:#2c3d7d;--navyT:light-dark(#1c2a5c,#a9b9f2);--gold:#ffc23d}
+:root,:root[data-theme]{color-scheme:dark}
+html{background:#10152e;min-height:100%}
+
+.score,.panel,.mnav,.half{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+#bg{position:fixed;inset:0;z-index:-1;pointer-events:none}#bg svg{display:block;width:100%;height:100%}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:transparent;min-height:100vh;color:var(--ink);font:16px/1.55 Tajawal,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) max(4vw,12px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom))}
+h1,.big,.fun{font-family:Lalezar,Tajawal,sans-serif;font-weight:400}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0}
+h1 span{color:var(--pinkT)}h1 b{color:var(--navyT);font-weight:400}
+.mnav{display:flex;align-items:center;gap:6px;background:var(--card);border:2px solid var(--line);border-radius:99px;padding:4px}
+.mnav>button:not(#mlabel){width:40px;height:40px;border-radius:50%;border:0;background:var(--bg);color:var(--ink);font-size:20px;cursor:pointer}
+.mnav{position:relative}
+#mlabel{min-width:130px;height:40px;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:800;font-size:17px;cursor:pointer;border-radius:99px}
+#mlabel::after{content:" ▾";font-size:12px;opacity:.6}
+#mlabel:hover{background:var(--bg)}
+.mpick{position:fixed;top:calc(84px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:20;width:min(310px,calc(100vw - 24px));background:var(--card);border:2px solid var(--line);border-radius:20px;padding:12px;background:#1a2146f5;box-shadow:0 14px 40px #0004}
+.mpick .yr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-weight:800;font-size:18px}
+.mpick .yr button{width:40px;height:40px;border-radius:50%;border:0;background:var(--bg);color:var(--ink);font-size:20px;cursor:pointer}
+.mpick .yr button:disabled{opacity:.3;cursor:default}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mgrid button{height:46px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.mgrid button.on{background:var(--pinkT);border-color:var(--pinkT);color:#fff;font-weight:800}
+.mgrid button.has{border-color:var(--pinkD)}
+.mgrid button:disabled{opacity:.3;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.score{margin:18px 0 14px;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px}
+.verdict{font-family:Lalezar,sans-serif;font-size:clamp(20px,4vw,28px);text-align:center;line-height:1.2;margin-bottom:12px}
+.rope{position:relative;height:30px;border-radius:99px;overflow:hidden;display:flex;background:var(--line)}
+.rope i{display:block;height:100%;transition:width .6s cubic-bezier(.3,1.4,.5,1)}
+.rope .ra{background:repeating-linear-gradient(-45deg,var(--navy) 0 14px,var(--navyL) 14px 28px)}
+.rope .rb{background:repeating-linear-gradient(45deg,var(--pinkD) 0 14px,var(--pink) 14px 28px)}
+.knot{position:absolute;top:50%;width:34px;height:34px;margin:-17px -17px 0 0;border-radius:50%;background:var(--gold);border:4px solid var(--card);box-shadow:0 3px 8px #0003;transition:right .6s cubic-bezier(.3,1.4,.5,1)}
+.rl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:6px}
+.halves{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:104px;isolation:isolate;align-items:start}
+.half{border-radius:28px;padding:16px 14px;border:3px solid;position:relative}
+.half.A{border-radius:30px 30px 56px 56px;padding-bottom:26px;background:rgba(255,211,228,.78);border-color:var(--pinkT);color:#3a1730;--hm:#8a5a76}
+.half.B{background:rgba(28,42,92,.72);border-color:#0f1a40;color:#f3f1fb;--hm:#b3bde6;border-radius:24px}
+.ears{position:absolute;bottom:calc(100% - 1px);right:12%;width:clamp(120px,42%,190px);z-index:-1;pointer-events:none}
+.face{position:absolute;top:8px;left:10px;width:96px;pointer-events:none}
+.ears svg,.face svg{display:block;width:100%;height:auto}
+.A .who{padding-left:100px}
+.who{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px}
+.av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:Lalezar,sans-serif;font-size:20px}
+.A .av{background:var(--pinkT)}.B .av{background:#fff;color:var(--navy)}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--gold);color:#3b2a00;white-space:nowrap}
+.lbl{margin-top:14px;font-size:14px;font-weight:700;color:var(--hm)}
+.big{font-size:clamp(34px,8vw,58px);line-height:1;margin:4px 0 10px;white-space:nowrap}
+.stats{display:flex;flex-wrap:wrap;gap:6px}
+.st{flex:1 1 0;display:flex;flex-direction:column;gap:2px;padding:7px 9px;border-radius:14px}
+.A .st{background:rgba(255,255,255,.5)}.B .st{background:#ffffff14}
+.st em{font-style:normal;font-size:13px;color:var(--hm)}
+.st b{font-size:17px;white-space:nowrap}
+.A .big{color:var(--pinkT)}.B .big{color:#fff}
+.big small{font-size:.4em;color:var(--hm)}
+.sub{font-size:14px;color:var(--hm)}
+.sub b{color:inherit;white-space:nowrap}
+.days{margin-top:12px;display:flex;flex-direction:column;gap:8px;max-height:460px;overflow-y:auto}
+.day{border-radius:14px;padding:8px 10px}.A .day{background:rgba(255,248,251,.62)}.B .day{background:#ffffff14}
+.dh{display:flex;justify-content:space-between;font-weight:700;font-size:14px;gap:6px}
+.dh span:last-child{white-space:nowrap}
+.it{display:flex;align-items:center;gap:6px;font-size:14px;padding:4px 0;border-top:1px dashed currentColor;border-top-color:color-mix(in srgb,currentColor 22%,transparent)}
+.it .w{flex:1;overflow-wrap:anywhere}.it .m{white-space:nowrap;font-weight:700}
+.it button{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:var(--hm);cursor:pointer;font-size:16px}
+.it button:hover{background:#0000001a;color:inherit}
+.empty{color:var(--hm,var(--mute));font-size:14px;text-align:center;padding:18px 4px}
+.panel{margin-top:14px;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px}
+.panel h2{margin:0 0 10px;font-size:20px}
+form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px}
+input{font:inherit;font-size:16px;height:48px;padding:0 12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:right;line-height:44px}
+input[type=date]::-webkit-date-and-time-value{text-align:right}
+.go{height:48px;padding:0 22px;border:0;border-radius:14px;background:var(--pinkT);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer;min-height:38px}
+.msg{font-size:14px;color:var(--mute);margin-top:8px;min-height:1.2em}
+.hist{display:flex;flex-direction:column;gap:6px}
+.hr{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:var(--bg);font-size:15px;flex-wrap:wrap}
+.wins{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-weight:700}
+.link{background:none;border:0;color:var(--mute);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;padding:6px 0}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:700;transition:transform .3s;z-index:9}
+#toast.on{transform:translateX(-50%) translateY(0)}
+@media(max-width:600px){
+form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}form .w2{grid-column:1/-1}.go{grid-column:1/-1}
+.half{padding:12px 9px}.halves{margin-top:88px}.face{width:62px;top:6px;left:6px}.A .who{padding-left:62px;font-size:14px}.ears{right:2%;width:86%}.who{font-size:15px}.av{width:30px;height:30px;font-size:16px}
+.it,.dh{font-size:13px}.sub{font-size:13px}.st{padding:6px 7px}.st em{font-size:12px}.st b{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true"></div>
+<div class="wrap">
+<header>
+<h1><span>تحدّي</span> <b>التوفير</b></h1>
+<div class="mnav"><button id="next" aria-label="الشهر التالي">›</button><button id="mlabel" type="button" aria-haspopup="true" aria-expanded="false"></button><button id="prev" aria-label="الشهر السابق">‹</button><div class="mpick" id="mpick" hidden></div></div>
+</header>
+
+<section class="score">
+<div class="verdict" id="verdict">جارٍ التحميل…</div>
+<div class="rope"><i class="ra" id="ra" style="width:50%"></i><i class="rb" id="rb" style="width:50%"></i><span class="knot" id="knot" style="right:50%"></span></div>
+<div class="rl"><span id="rlA"></span><span>الأقل صرفاً يسحب الحبل نحوه</span><span id="rlB"></span></div>
+</section>
+
+<section class="halves" id="halves"></section>
+
+<section class="panel" id="addPanel" hidden>
+<h2 class="fun">سجّل مصروفك</h2>
+<form id="f">
+<input class="w2" id="what" placeholder="على ماذا صرفت؟" maxlength="60" required>
+<input id="amt" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="القيمة (د.ل)" required>
+<input id="day" type="date" required>
+<button class="go" type="submit">أضِف</button>
+</form>
+<div class="chips" id="chips"></div>
+<div class="msg" id="msg"></div>
+<form id="nf" style="grid-template-columns:minmax(0,1fr) auto;margin-top:12px">
+<input id="nname" placeholder="اسمك في التحدي" maxlength="20" required>
+<button class="go" type="submit">حفظ الاسم</button>
+</form>
+<div class="msg" id="nmsg"></div>
+<button class="link" id="logout" type="button">تسجيل الخروج من هذا الجهاز</button>
+</section>
+
+<section class="panel" id="joinPanel" hidden>
+<h2 class="fun">ادخل برمزك السري</h2>
+<form id="jf" style="grid-template-columns:minmax(0,1fr) auto">
+<input id="nick" type="password" inputmode="numeric" placeholder="الرمز السري" required>
+<button class="go" type="submit">دخول</button>
+</form>
+<div class="msg" id="jmsg">بدون رمز يمكنك المشاهدة فقط.</div>
+</section>
+
+<section class="panel">
+<h2 class="fun">سجلّ الأشهر</h2>
+<div class="wins" id="wins"></div>
+<div class="hist" id="hist"></div>
+<div class="note">الفائز في كل شهر هو صاحب الإجمالي الأقل، ويُعلن بعد انتهاء الشهر. كل لاعب يكتب مصروفه فقط، ولا يستطيع أحد تعديل قيم الآخر أو حذفها.</div>
+</section>
+</div>
+<div id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const curM=()=>today().slice(0,7);
+const fmtD=s=>{const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+const money=n=>(Math.round(n*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
+const mName=k=>{const[y,m]=k.split('-');return MONTHS[+m-1]+' '+y};
+const shiftM=(k,s)=>{let[y,m]=k.split('-').map(Number);m+=s;if(m<1){m=12;y--}if(m>12){m=1;y++}return y+'-'+pad(m)};
+const DAYN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const dayName=s=>DAYN[new Date(s+'T12:00').getDay()];
+
+const BUNNY='<div class="ears"><svg viewBox="-6 -14 160 134" aria-hidden="true"><g stroke="#d63d82" stroke-width="5" stroke-linejoin="round"><path d="M38 118 C18 80 14 28 34 10 C54 -6 66 44 64 118Z" fill="#ffd3e4" transform="rotate(-10 50 118)"/><path d="M80 118 C82 70 98 18 120 16 C140 16 124 76 108 118Z" fill="#ffd3e4" transform="rotate(14 94 118)"/></g><path d="M44 112 C32 82 30 40 40 28 C50 20 56 56 56 112Z" fill="#ff9cc4" transform="rotate(-10 50 118)"/><path d="M88 112 C90 76 100 38 114 32 C122 34 114 76 102 112Z" fill="#ff9cc4" transform="rotate(14 94 118)"/></svg></div><div class="face"><svg viewBox="0 0 80 56" aria-hidden="true"><ellipse cx="12" cy="36" rx="9" ry="6" fill="#ff9cc4" opacity=".8"/><ellipse cx="68" cy="36" rx="9" ry="6" fill="#ff9cc4" opacity=".8"/><circle cx="24" cy="22" r="4.5" fill="#3a1730"/><circle cx="56" cy="22" r="4.5" fill="#3a1730"/><circle cx="25.5" cy="20.5" r="1.4" fill="#fff"/><circle cx="57.5" cy="20.5" r="1.4" fill="#fff"/><path d="M35 30 h10 l-5 5z" fill="#d63d82"/><path d="M40 35 v4 M40 39 q-5 5 -9 1 M40 39 q5 5 9 1" stroke="#3a1730" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M4 30 l14 3 M4 40 l14 -2 M76 30 l-14 3 M76 40 l-14 -2" stroke="#b5738f" stroke-width="1.5" stroke-linecap="round"/></svg></div>';
+let amOwner=false,ownerFixed=false,pickYear=0;
+let db=null,me=null,players=[],month=curM(),saving=false;
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
+
+const mine=()=>players.find(p=>p.id===me);
+const ordered=()=>{ // صاحب الصفحة أولاً (يمين، أزرق غامق)، والصديق ثانياً (وردي)
+const a=[...players].sort((x,y)=>(x.joined||0)-(y.joined||0)).slice(0,2);
+const o=a.findIndex(p=>p.owner);
+if(o===1)a.reverse(); else if(o<0&&a.findIndex(p=>p.id===me)===1)a.reverse();
+return a;
+};
+const mTotal=(p,k)=>(p.items||[]).filter(i=>String(i.d).startsWith(k)).reduce((s,i)=>s+(+i.amt||0),0);
+
+function renderHalf(p,cls){
+const deco=cls==='A'?BUNNY:'';
+if(!p)return `<div class="half ${cls}">${deco}<div class="who"><span class="av">؟</span>بانتظار صديقك</div><div class="empty">أرسل له رابط الصفحة ليدخل ويكتب اسمه.</div></div>`;
+const its=(p.items||[]).filter(i=>String(i.d).startsWith(month));
+const tot=its.reduce((s,i)=>s+(+i.amt||0),0);
+const tdy=(p.items||[]).filter(i=>i.d===today()).reduce((s,i)=>s+(+i.amt||0),0);
+const byDay={};its.forEach(i=>(byDay[i.d]=byDay[i.d]||[]).push(i));
+const ds=Object.keys(byDay).sort().reverse();
+const isMe=p.id===me;
+const list=ds.length?ds.map(d=>{const arr=byDay[d];const s=arr.reduce((a,i)=>a+(+i.amt||0),0);
+return `<div class="day"><div class="dh"><span>${esc(dayName(d))} ${esc(fmtD(d))}</span><span>${esc(money(s))} د.ل</span></div>`+
+arr.map(i=>`<div class="it"><span class="w">${esc(i.what)}</span><span class="m">${esc(money(+i.amt||0))}</span>${isMe?`<button data-del="${esc(i.id)}" aria-label="حذف">✕</button>`:''}</div>`).join('')+`</div>`}).join('')
+:`<div class="empty">لا مصروفات مسجّلة في هذا الشهر.</div>`;
+return `<div class="half ${cls}">${deco}<div class="who"><span class="av">${esc((p.name||'?').trim().charAt(0))}</span><span>${esc(p.name||'لاعب')}</span>${isMe?'<span class="tag">أنت</span>':''}</div>
+<div class="lbl">إجمالي ${esc(mName(month))}</div>
+<div class="big">${esc(money(tot))} <small>د.ل</small></div>
+<div class="stats">${month===curM()?`<span class="st"><em>مصروف اليوم</em><b>${esc(money(tdy))} د.ل</b></span>`:''}<span class="st"><em>العمليات</em><b>${its.length}</b></span></div>
+<div class="days">${list}</div></div>`;
+}
+
+function render(){
+$('mlabel').textContent=mName(month);
+$('next').disabled=month>=curM();
+const [A,B]=ordered();
+$('halves').innerHTML=renderHalf(A,'B')+renderHalf(B,'A');
+const ta=A?mTotal(A,month):0,tb=B?mTotal(B,month):0;
+const sum=ta+tb; let pa=50; // share of rope pulled toward A = B's spending share
+if(A&&B&&sum>0)pa=Math.max(8,Math.min(92,tb/sum*100));
+$('ra').style.width=pa+'%';$('rb').style.width=(100-pa)+'%';$('knot').style.right=pa+'%';
+$('rlA').textContent=A?A.name:'';$('rlB').textContent=B?B.name:'';
+let v;
+if(!A||!B)v='التحدي يبدأ عند انضمام اللاعبَين ✦';
+else if(sum===0)v='لم يُسجَّل أي مصروف بعد — البداية متساوية';
+else{const past=month<curM();const diff=Math.abs(ta-tb);
+if(ta===tb)v=past?'انتهى الشهر بالتعادل!':'تعادل تام حتى الآن';
+else{const w=ta<tb?A:B;v=past?`🏆 الفائز في ${mName(month)}: ${w.name} بفارق ${money(diff)} د.ل`:`${w.name} يتصدّر بفارق ${money(diff)} د.ل`;}}
+$('verdict').textContent=v;
+// panels
+const m=mine();
+$('addPanel').hidden=!m;
+$('joinPanel').hidden=!!m;
+if(m){const seen=[...new Set((m.items||[]).slice().reverse().map(i=>i.what))].slice(0,6);
+$('chips').innerHTML=seen.map(w=>`<button type="button" data-chip="${esc(w)}">${esc(w)}</button>`).join('');}
+renderHist(A,B);
+}
+
+function renderHist(A,B){
+if(!A||!B){$('hist').innerHTML='<div class="empty">يظهر السجل عند وجود لاعبَين.</div>';$('wins').innerHTML='';return}
+const ks=new Set();[A,B].forEach(p=>(p.items||[]).forEach(i=>ks.add(String(i.d).slice(0,7))));
+const keys=[...ks].filter(k=>k<curM()).sort().reverse();
+let wa=0,wb=0;
+const rows=keys.map(k=>{const a=mTotal(A,k),b=mTotal(B,k);let w='تعادل';if(a<b){w='🏆 '+A.name;wa++}else if(b<a){w='🏆 '+B.name;wb++}
+return `<div class="hr"><span>${esc(mName(k))}</span><span>${esc(A.name)}: ${esc(money(a))} · ${esc(B.name)}: ${esc(money(b))}</span><b>${esc(w)}</b></div>`}).join('');
+$('wins').innerHTML=`<span style="color:var(--navyT)">${esc(A.name)}: ${wa} فوز</span><span style="color:var(--pinkT)">${esc(B.name)}: ${wb} فوز</span>`;
+$('hist').innerHTML=rows||'<div class="empty">لم ينتهِ أي شهر بعد. أول فائز يُعلن مع نهاية الشهر الحالي.</div>';
+}
+
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let pin=store.get('sv_pin');me=store.get('sv_me');
+const API='https://script.google.com/macros/s/AKfycbxTDsTaABZ7Et_RqP9xaJlge3jDDnVjrS3r3ubznolc3k9X-mgczlzjj1k4qAmoRMu5Hw/exec';
+const run=async(fn,...args)=>{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})});const j=await r.json();if(j.error)throw new Error(j.error);return j.result};
+const errMsg=e=>String(e&&e.message||e).replace(/^Error:\s*/,'');
+function apply(data){
+players=(data.players||[]).map(p=>({id:p.key,name:p.name,owner:p.key==='A',joined:p.key==='A'?1:2,items:(data.items||[]).filter(i=>i.p===p.key)}));
+render();
+}
+async function load(){try{apply(await run('getData'))}catch(e){$('verdict').textContent='تعذّر تحميل البيانات: '+errMsg(e)}}
+function drawPick(){
+const cy=+curM().slice(0,4),has=new Set();players.forEach(p=>(p.items||[]).forEach(i=>has.add(String(i.d).slice(0,7))));
+const minY=Math.min(cy,...[...has].map(k=>+k.slice(0,4)).filter(Boolean));
+$('mpick').innerHTML=`<div class="yr"><button type="button" data-y="1" aria-label="السنة التالية" ${pickYear>=cy?'disabled':''}>›</button><span>${pickYear}</span><button type="button" data-y="-1" aria-label="السنة السابقة" ${pickYear<=minY-1?'disabled':''}>‹</button></div><div class="mgrid">`+
+MONTHS.map((n,i)=>{const k=pickYear+'-'+pad(i+1);return `<button type="button" data-m="${k}" class="${k===month?'on':''} ${has.has(k)?'has':''}" ${k>curM()?'disabled':''}>${n}</button>`}).join('')+`</div>`;
+}
+const closePick=()=>{$('mpick').hidden=true;$('mlabel').setAttribute('aria-expanded','false')};
+$('mlabel').onclick=e=>{e.stopPropagation();if(!$('mpick').hidden)return closePick();pickYear=+month.slice(0,4);drawPick();$('mpick').hidden=false;$('mlabel').setAttribute('aria-expanded','true')};
+$('mpick').addEventListener('click',e=>{e.stopPropagation();const y=e.target.closest('[data-y]'),m=e.target.closest('[data-m]');
+if(y&&!y.disabled){pickYear+=+y.dataset.y;drawPick()}
+if(m&&!m.disabled){month=m.dataset.m;closePick();render()}});
+document.addEventListener('click',closePick);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePick()});
+$('prev').onclick=()=>{month=shiftM(month,-1);render()};
+$('next').onclick=()=>{if(month<curM()){month=shiftM(month,1);render()}};
+$('day').value=today();
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-chip]');if(b){$('what').value=b.dataset.chip;$('amt').focus()}});
+$('f').addEventListener('submit',async e=>{e.preventDefault();if(saving||!mine())return;
+const amt=parseFloat($('amt').value),what=$('what').value.trim(),d=$('day').value;
+if(!(amt>0)||!what||!/^\d{4}-\d{2}-\d{2}$/.test(d)){$('msg').textContent='أكمل الحقول بقيم صحيحة.';return}
+saving=true;
+try{apply(await run('addItem',pin,{amt,what,d}));$('what').value='';$('amt').value='';$('msg').textContent='';month=d.slice(0,7);render();toast('تمت الإضافة ✓')}
+catch(err){$('msg').textContent=errMsg(err)}
+finally{saving=false}
+});
+$('halves').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b||saving||!mine())return;
+if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='؟';b.title='اضغط مجدداً للحذف';setTimeout(()=>{b.dataset.armed='';b.textContent='✕'},2500);return}
+saving=true;
+try{apply(await run('deleteItem',pin,b.dataset.del));toast('تم الحذف')}
+catch(err){toast(errMsg(err))}
+finally{saving=false}
+});
+$('jf').addEventListener('submit',async e=>{e.preventDefault();const v=$('nick').value.trim();if(!v)return;
+try{me=await run('login',v);pin=v;store.set('sv_pin',pin);store.set('sv_me',me);$('nick').value='';render();toast('أهلاً '+((mine()||{}).name||''))}
+catch(err){$('jmsg').textContent=errMsg(err)}
+});
+$('nf').addEventListener('submit',async e=>{e.preventDefault();const n=$('nname').value.trim();if(!n||saving||!mine())return;
+saving=true;
+try{apply(await run('setName',pin,n));$('nname').value='';$('nmsg').textContent='';toast('تم تغيير الاسم ✓')}
+catch(err){$('nmsg').textContent=errMsg(err)}
+finally{saving=false}
+});
+$('logout').onclick=()=>{store.del('sv_pin');store.del('sv_me');pin=null;me=null;render()};
+
+
+function drawBg(){
+const W=Math.max(320,innerWidth),H=Math.max(480,innerHeight),L=Math.hypot(W,H);
+const nx=H/L,ny=-W/L,A=Math.min(26,W*.035),waves=Math.max(4,Math.round(L/170)),N=120;
+// wavy diagonal from top-left corner to bottom-right corner
+const pts=[];for(let i=0;i<=N;i++){const t=i/N,o=A*Math.sin(t*Math.PI*2*waves)*Math.min(1,t*8,(1-t)*8);pts.push([t*W+nx*o,t*H+ny*o])}
+const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+const dark=line+`L${W} 0Z`;
+let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+const LIGHT=['bun','straw','flower','bun','straw','flower','heart'],DARK=['moon','star','planet','star','moon','spark','spark'];
+let uses='';const cell=Math.max(78,Math.min(110,W/5));
+for(let y=cell/2;y<H;y+=cell)for(let x=cell/2;x<W;x+=cell){
+if(rnd()<.25)continue;
+const px=x+(rnd()-.5)*cell*.6,py=y+(rnd()-.5)*cell*.6,d=(py/H-px/W);
+if(Math.abs(d)<.09||py<95)continue;
+const lightSide=d>0,set=lightSide?LIGHT:DARK,k=set[Math.floor(rnd()*set.length)];
+const sz=(k==='spark'?10:20)+rnd()*12,rot=Math.round((rnd()-.5)*50);
+uses+=`<use href="#d-${k}" transform="translate(${px.toFixed(0)} ${py.toFixed(0)}) rotate(${rot}) scale(${(sz/24).toFixed(2)})" opacity="${lightSide?.55:.6}"/>`;
+}
+$('bg').innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs>
+<g id="d-bun"><ellipse cx="-5" cy="-11" rx="3.6" ry="9" fill="#ffb3d0" stroke="#e0609b" stroke-width="1.6"/><ellipse cx="5" cy="-11" rx="3.6" ry="9" fill="#ffb3d0" stroke="#e0609b" stroke-width="1.6"/><circle r="9" cy="2" fill="#ffd3e4" stroke="#e0609b" stroke-width="1.6"/><circle cx="-3.2" cy="0.5" r="1.2" fill="#6b2b4a"/><circle cx="3.2" cy="0.5" r="1.2" fill="#6b2b4a"/><circle cy="4" r="1.1" fill="#e0609b"/></g>
+<g id="d-straw"><path d="M0 12C-10 6-11-3-7-6C-3-8 3-8 7-6C11-3 10 6 0 12Z" fill="#ff6f9f"/><path d="M-7-6L-3-10L0-7L3-10L7-6L0-4Z" fill="#5cbf7f"/><g fill="#fff3c4"><circle cx="-3" cy="-1" r=".9"/><circle cx="3" cy="-1" r=".9"/><circle cy="3" r=".9"/><circle cx="-4" cy="4" r=".9"/><circle cx="4" cy="4" r=".9"/></g></g>
+<g id="d-flower"><g fill="#ffa8c9"><circle cy="-6" r="5"/><circle cx="5.7" cy="-1.9" r="5"/><circle cx="3.5" cy="4.9" r="5"/><circle cx="-3.5" cy="4.9" r="5"/><circle cx="-5.7" cy="-1.9" r="5"/></g><circle r="3.6" fill="#ffd166"/></g>
+<path id="d-heart" d="M0 9C-12 1-9-9-3-8C-1-8 0-6 0-5C0-6 1-8 3-8C9-9 12 1 0 9Z" fill="#ff8fb8"/>
+<path id="d-moon" d="M4-10A11 11 0 1 0 4 10A8.5 8.5 0 1 1 4-10Z" fill="#ffe08a"/>
+<path id="d-star" d="M0-11L3.2-3.5L11-3.4L4.8 1.6L7 9.5L0 5L-7 9.5L-4.8 1.6L-11-3.4L-3.2-3.5Z" fill="#fff1b8"/>
+<g id="d-planet"><circle r="7" fill="#a9b9f2"/><ellipse rx="13" ry="3.6" fill="none" stroke="#ff9cc4" stroke-width="2" transform="rotate(-20)"/></g>
+<path id="d-spark" d="M0-10Q1-1 10 0Q1 1 0 10Q-1 1-10 0Q-1-1 0-10Z" fill="#ffffff"/>
+</defs><rect width="${W}" height="${H}" fill="#ffe9f2"/><path d="${dark}" fill="#10152e"/><path d="${line}" fill="none" stroke="#ff9cc4" stroke-width="5" stroke-linecap="round"/>${uses}</svg>`;
+}
+let bgT;addEventListener('resize',()=>{clearTimeout(bgT);bgT=setTimeout(drawBg,150)});
+drawBg();
+render();
+load();
+setInterval(()=>{if(!saving&&document.visibilityState==='visible')load()},20000);
+}
+</script>
+</body>
+</html>

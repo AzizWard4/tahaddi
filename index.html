@@ -263,7 +263,8 @@ function apply(data){
 players=(data.players||[]).map(p=>({id:p.key,name:p.name,owner:p.key==='A',joined:p.key==='A'?1:2,items:(data.items||[]).filter(i=>i.p===p.key)}));
 render();
 }
-async function load(){try{apply(await run('getData'))}catch(e){$('verdict').textContent='تعذّر تحميل البيانات: '+errMsg(e)}}
+let loaded=false;
+async function load(){try{apply(await run('getData'));loaded=true}catch(e){if(!loaded)$('verdict').textContent='تعذّر الاتصال، تحقّق من الإنترنت ثم أعد فتح الصفحة.'}}
 function drawPick(){
 const cy=+curM().slice(0,4),has=new Set();players.forEach(p=>(p.items||[]).forEach(i=>has.add(String(i.d).slice(0,7))));
 const minY=Math.min(cy,...[...has].map(k=>+k.slice(0,4)).filter(Boolean));
@@ -339,6 +340,7 @@ $('bg').innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs
 </defs><rect width="${W}" height="${H}" fill="#ffe9f2"/><path d="${dark}" fill="#10152e"/><path d="${line}" fill="none" stroke="#ff9cc4" stroke-width="5" stroke-linecap="round"/>${uses}</svg>`;
 }
 let bgT;addEventListener('resize',()=>{clearTimeout(bgT);bgT=setTimeout(drawBg,150)});
+document.body.appendChild($('mpick'));
 drawBg();
 render();
 load();
